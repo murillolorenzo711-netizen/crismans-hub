@@ -1,0 +1,131 @@
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+
+local player = Players.LocalPlayer
+
+local Config = {
+    AutoPresentes = false,
+    AutoQuest = false,
+    AutoFarm = false,
+    Intervalo = 0.3
+}
+
+-- Criar menu
+local gui = Instance.new("ScreenGui")
+gui.Name = "ChristmasHub"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 260, 0, 230)
+frame.Position = UDim2.new(0.05, 0, 0.3, 0)
+frame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+frame.Parent = gui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 12)
+corner.Parent = frame
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 40)
+title.Text = "🎅 CHRISTMAS HUB 🎁"
+title.TextColor3 = Color3.new(1, 1, 1)
+title.BackgroundTransparency = 1
+title.TextScaled = true
+title.Parent = frame
+
+local function criarBotao(nome, y, chave)
+    local botao = Instance.new("TextButton")
+    botao.Size = UDim2.new(0.9, 0, 0, 42)
+    botao.Position = UDim2.new(0.05, 0, 0, y)
+    botao.BackgroundColor3 = Color3.fromRGB(150, 40, 40)
+    botao.TextColor3 = Color3.new(1, 1, 1)
+    botao.TextScaled = true
+    botao.Parent = frame
+
+    local function atualizar()
+        botao.Text = nome .. (
+            Config[chave] and " : ON" or " : OFF"
+        )
+
+        botao.BackgroundColor3 =
+            Config[chave]
+            and Color3.fromRGB(35, 150, 70)
+            or Color3.fromRGB(150, 40, 40)
+    end
+
+    botao.MouseButton1Click:Connect(function()
+        Config[chave] = not Config[chave]
+        atualizar()
+    end)
+
+    atualizar()
+end
+
+criarBotao("🎁 Auto Presentes", 50, "AutoPresentes")
+criarBotao("🎅 Auto Quest", 100, "AutoQuest")
+criarBotao("⚔️ Auto Farm", 150, "AutoFarm")
+
+local function encontrarObjeto(palavras)
+    local personagem = player.Character
+    local root = personagem and
+        personagem:FindFirstChild("HumanoidRootPart")
+
+    if not root then return nil end
+
+    local maisProximo = nil
+    local distanciaMinima = math.huge
+
+    for _, objeto in ipairs(Workspace:GetDescendants()) do
+        if objeto:IsA("BasePart") then
+            local nome = objeto.Name:lower()
+
+            for _, palavra in ipairs(palavras) do
+                if nome:find(palavra, 1, true) then
+                    local distancia =
+                        (root.Position - objeto.Position).Magnitude
+
+                    if distancia < distanciaMinima then
+                        distanciaMinima = distancia
+                        maisProximo = objeto
+                    end
+                    break
+                end
+            end
+        end
+    end
+
+    return maisProximo
+end
+
+task.spawn(function()
+    while gui.Parent do
+        if Config.AutoPresentes then
+            local presente = encontrarObjeto({
+                "gift", "present", "presente"
+            })
+
+            if presente then
+                print("🎁 Presente:", presente:GetFullName())
+            end
+        end
+
+        if Config.AutoQuest then
+            local npc = encontrarObjeto({
+                "santa", "claus", "papai noel"
+            })
+
+            if npc then
+                print("🎅 NPC encontrado:", npc:GetFullName())
+            end
+        end
+
+        if Config.AutoFarm then
+            print("⚔️ Auto Farm selecionado")
+        end
+
+        task.wait(Config.Intervalo)
+    end
+end)
+
+print("🎄 Christmas Hub carregado!")
